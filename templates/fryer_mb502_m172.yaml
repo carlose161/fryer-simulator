@@ -1,0 +1,220 @@
+# =============================================================================
+#  MACHINE TEMPLATE: automatic fryer, two vats with auto-lift baskets and
+#  ventless hood (based on the Resfab MB-502ATV) -- M172 PROFILE
+#  Signal standard shared between the Python simulator and the M172 PLC.
+#
+#  Field conventions:
+#   area      hr   = Holding Register (FC03 read / FC06-FC16 write)
+#   address   Zero-based Modbus address; absolute = address + address_offset
+#   type      INT16 | UINT16 | BOOL  (a BOOL takes a whole register, 0 or 1)
+#   scale     engineering_value = raw * scale  (e.g. 1772 x 0.1 = 177.2 degC)
+#   access    R  = the simulator only reads
+#             RW = the simulator may write (setpoints, commands)
+#   owner     process -> physical measurement / field input. In HIL mode the
+#                        Python process model writes it to the PLC.
+#             plc     -> computed by the PLC program (outputs, states, alarms)
+#             hmi     -> written by the operator (setpoints, commands)
+#   pulse     true = command the PLC writes back to 0 once it has handled it
+#   name / group / enum labels are translated: {en: ..., fr: ..., es: ...}
+#
+#  How the Schneider M172 (EcoStruxure Machine Expert - HVAC) publishes data:
+#   * Only "Status Variables" are visible over Modbus, as HOLDING REGISTERS
+#     (coils are not used, a BOOL takes a whole 16-bit register).
+#   * Status Variable addresses start at 8960 (usable range 8960..13959).
+#  So all 67 signals are holding registers, CONTIGUOUS, in the same order as
+#  the Status Variables table of the PLC (no gaps):
+#     0..9    measurements             -> M172 8960..8969
+#     10..15  digital field inputs     -> M172 8970..8975
+#     16..24  setpoints + HMI heartbeat-> M172 8976..8984
+#     25..35  PLC outputs and states   -> M172 8985..8995
+#     36..44  commands                 -> M172 8996..9004
+#     45..51  PLC digital outputs      -> M172 9005..9011
+#     52..66  alarms                   -> M172 9012..9026
+#  PLC program and import file: plc/ folder.
+# =============================================================================
+
+machine:
+  id: fryer_mb502_m172
+  name: {en: "Automatic fryer MB-502ATV (M172)", fr: "Friteuse automatique MB-502ATV (M172)", es: "Freidora automática MB-502ATV (M172)"}
+  model: fryer          # process/control model class (fryersim/models)
+  synoptic: fryer       # synoptic drawing (fryersim/gui/synoptic_fryer.py)
+
+modbus:
+  unit_id: 1
+  address_offset: 8960   # M172 Status Variables start at 8960
+  word_order: big
+  max_block: 100         # maximum registers per read request (67 -> one request)
+
+# Objects shown in the chart at start-up
+default_trend: [OIL_T_L, OIL_T_R, SP_COOK_T_L, SP_COOK_T_R, HEAT_OUT_L, HEAT_OUT_R, OIL_LVL_L, BSKT_POS_L]
+
+groups:
+  oil:       {en: "Oil", fr: "Huile", es: "Aceite"}
+  baskets:   {en: "Baskets", fr: "Paniers", es: "Canastas"}
+  filtering: {en: "Filtering", fr: "Filtration", es: "Filtrado"}
+  hood:      {en: "Ventless hood", fr: "Hotte", es: "Campana"}
+  safety:    {en: "Safety inputs", fr: "Entrées de sécurité", es: "Entradas de seguridad"}
+  setpoints: {en: "Setpoints", fr: "Consignes", es: "Consignas"}
+  commands:  {en: "Commands", fr: "Commandes", es: "Órdenes"}
+  comms:     {en: "Communication", fr: "Communication", es: "Comunicación"}
+  heating:   {en: "Heating", fr: "Chauffe", es: "Calefacción"}
+  states:    {en: "States", fr: "États", es: "Estados"}
+  outputs:   {en: "Outputs", fr: "Sorties", es: "Salidas"}
+  alarms:    {en: "Alarms", fr: "Alarmes", es: "Alarmas"}
+
+signals:
+  # ---------------- Measurements (process) ----------------------- M172 8960..8969
+  - {tag: OIL_T_L,   area: hr, address: 0, type: INT16,  scale: 0.1, unit: "degC", access: R, owner: process, group: oil, min: -20, max: 260,
+     name: {en: "Left vat oil temperature", fr: "Température huile cuve gauche", es: "Temp. aceite tina izquierda"}}
+  - {tag: OIL_T_R,   area: hr, address: 1, type: INT16,  scale: 0.1, unit: "degC", access: R, owner: process, group: oil, min: -20, max: 260,
+     name: {en: "Right vat oil temperature", fr: "Température huile cuve droite", es: "Temp. aceite tina derecha"}}
+  - {tag: OIL_LVL_L, area: hr, address: 2, type: UINT16, scale: 0.1, unit: "%", access: R, owner: process, group: oil, min: 0, max: 100,
+     name: {en: "Left vat oil level", fr: "Niveau huile cuve gauche", es: "Nivel aceite tina izquierda"}}
+  - {tag: OIL_LVL_R, area: hr, address: 3, type: UINT16, scale: 0.1, unit: "%", access: R, owner: process, group: oil, min: 0, max: 100,
+     name: {en: "Right vat oil level", fr: "Niveau huile cuve droite", es: "Nivel aceite tina derecha"}}
+  - {tag: BSKT_POS_L, area: hr, address: 4, type: UINT16, scale: 0.1, unit: "%", access: R, owner: process, group: baskets, min: 0, max: 100,
+     name: {en: "Left basket position (0 up, 100 in oil)", fr: "Position panier gauche (0 haut, 100 dans l'huile)", es: "Posición canasta izquierda (0 arriba, 100 en aceite)"}}
+  - {tag: BSKT_POS_R, area: hr, address: 5, type: UINT16, scale: 0.1, unit: "%", access: R, owner: process, group: baskets, min: 0, max: 100,
+     name: {en: "Right basket position (0 up, 100 in oil)", fr: "Position panier droit (0 haut, 100 dans l'huile)", es: "Posición canasta derecha (0 arriba, 100 en aceite)"}}
+  - {tag: PAN_LVL,   area: hr, address: 6, type: UINT16, scale: 0.1, unit: "%", access: R, owner: process, group: filtering, min: 0, max: 100,
+     name: {en: "Filter pan oil level", fr: "Niveau huile bac de filtration", es: "Nivel aceite bandeja de filtrado"}}
+  - {tag: PUMP_CURRENT, area: hr, address: 7, type: UINT16, scale: 0.1, unit: "A", access: R, owner: process, group: filtering, min: 0, max: 20,
+     name: {en: "Oil pump current", fr: "Courant pompe à huile", es: "Corriente bomba de aceite"}}
+  - {tag: HOOD_AIRFLOW, area: hr, address: 8, type: UINT16, scale: 1, unit: "m3/h", access: R, owner: process, group: hood, min: 0, max: 2000,
+     name: {en: "Ventless hood airflow", fr: "Débit d'air hotte", es: "Caudal de aire campana"}}
+  - {tag: HOOD_FILTER_DP, area: hr, address: 9, type: UINT16, scale: 1, unit: "Pa", access: R, owner: process, group: hood, min: 0, max: 2000,
+     name: {en: "HEPA filter differential pressure", fr: "Pression différentielle filtre HEPA", es: "Presión diferencial filtro HEPA"}}
+
+  # ---------------- Digital field inputs (process) --------------- M172 8970..8975 (BOOL in a register)
+  - {tag: DRAIN_OPEN_L, area: hr, address: 10, type: BOOL, access: R, owner: process, group: filtering,
+     name: {en: "Left drain valve open", fr: "Vanne de vidange gauche ouverte", es: "Válvula de drenaje izquierda abierta"}}
+  - {tag: DRAIN_OPEN_R, area: hr, address: 11, type: BOOL, access: R, owner: process, group: filtering,
+     name: {en: "Right drain valve open", fr: "Vanne de vidange droite ouverte", es: "Válvula de drenaje derecha abierta"}}
+  - {tag: HL_TRIP_L,  area: hr, address: 12, type: BOOL, access: R, owner: process, group: safety,
+     name: {en: "Left hi-limit thermostat tripped", fr: "Thermostat de sécurité gauche déclenché", es: "Hi-limit izquierdo disparado"}}
+  - {tag: HL_TRIP_R,  area: hr, address: 13, type: BOOL, access: R, owner: process, group: safety,
+     name: {en: "Right hi-limit thermostat tripped", fr: "Thermostat de sécurité droit déclenché", es: "Hi-limit derecho disparado"}}
+  - {tag: HOOD_FILTERS_IN, area: hr, address: 14, type: BOOL, access: R, owner: process, group: safety,
+     name: {en: "Hood filters in place (interlock)", fr: "Filtres de hotte en place (verrouillage)", es: "Filtros de campana colocados (enclavamiento)"}}
+  - {tag: FIRE_DISCHARGED, area: hr, address: 15, type: BOOL, access: R, owner: process, group: safety,
+     name: {en: "Fire suppression discharged", fr: "Système d'extinction déclenché", es: "Sistema de extinción disparado"}}
+
+  # ---------------- Setpoints (hmi) ------------------------------ M172 8976..8984
+  - {tag: SP_COOK_T_L, area: hr, address: 16, type: INT16, scale: 0.1, unit: "degC", access: RW, owner: hmi, group: setpoints, min: 120, max: 200, default: 177.0,
+     name: {en: "Left vat cook temperature", fr: "Température de cuisson cuve gauche", es: "Temp. de cocción tina izquierda"}}
+  - {tag: SP_COOK_T_R, area: hr, address: 17, type: INT16, scale: 0.1, unit: "degC", access: RW, owner: hmi, group: setpoints, min: 120, max: 200, default: 177.0,
+     name: {en: "Right vat cook temperature", fr: "Température de cuisson cuve droite", es: "Temp. de cocción tina derecha"}}
+  - {tag: SP_COOK_TIME_L, area: hr, address: 18, type: UINT16, scale: 1, unit: "s", access: RW, owner: hmi, group: setpoints, min: 10, max: 1800, default: 180,
+     name: {en: "Left vat cook time", fr: "Temps de cuisson cuve gauche", es: "Tiempo de cocción tina izquierda"}}
+  - {tag: SP_COOK_TIME_R, area: hr, address: 19, type: UINT16, scale: 1, unit: "s", access: RW, owner: hmi, group: setpoints, min: 10, max: 1800, default: 210,
+     name: {en: "Right vat cook time", fr: "Temps de cuisson cuve droite", es: "Tiempo de cocción tina derecha"}}
+  - {tag: SP_IDLE_T, area: hr, address: 20, type: INT16, scale: 0.1, unit: "degC", access: RW, owner: hmi, group: setpoints, min: 90, max: 180, default: 121.0,
+     name: {en: "Idle temperature", fr: "Température de veille", es: "Temperatura de reposo"}}
+  - {tag: SP_IDLE_DELAY, area: hr, address: 21, type: UINT16, scale: 1, unit: "min", access: RW, owner: hmi, group: setpoints, min: 1, max: 60, default: 10,
+     name: {en: "Auto idle after last cook", fr: "Veille auto après la dernière cuisson", es: "Reposo automático tras la última cocción"}}
+  - {tag: SP_FILTER_BATCHES, area: hr, address: 22, type: UINT16, scale: 1, unit: "", access: RW, owner: hmi, group: setpoints, min: 1, max: 99, default: 8,
+     name: {en: "Batches before forced filtering", fr: "Paniers avant filtration forcée", es: "Tandas antes del filtrado forzado"}}
+  - {tag: SP_FILTER_TIME, area: hr, address: 23, type: UINT16, scale: 1, unit: "s", access: RW, owner: hmi, group: setpoints, min: 30, max: 900, default: 120,
+     name: {en: "Filtering (oil circulation) time", fr: "Durée de filtration (circulation)", es: "Tiempo de filtrado (circulación)"}}
+  - {tag: HMI_HEARTBEAT, area: hr, address: 24, type: UINT16, scale: 1, unit: "", access: RW, owner: hmi, group: comms,
+     name: {en: "HMI heartbeat", fr: "Battement IHM", es: "Latido del HMI"}}
+
+  # ---------------- PLC outputs and states (plc) ----------------- M172 8985..8995
+  - {tag: VAT_STATE_L, area: hr, address: 25, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: states,
+     name: {en: "Left vat state", fr: "État cuve gauche", es: "Estado tina izquierda"},
+     enum: &vat_states
+       {0: {en: "Off", fr: "Arrêt", es: "Apagada"}, 1: {en: "Heating", fr: "Chauffe", es: "Calentando"},
+        2: {en: "Ready", fr: "Prête", es: "Lista"}, 3: {en: "Cooking", fr: "Cuisson", es: "Cocinando"},
+        4: {en: "Done", fr: "Terminé", es: "Terminado"}, 5: {en: "Idle", fr: "Veille", es: "Reposo"},
+        6: {en: "Draining", fr: "Vidange", es: "Drenando"}, 7: {en: "Filtering", fr: "Filtration", es: "Filtrando"},
+        8: {en: "Refilling", fr: "Remplissage", es: "Rellenando"}, 9: {en: "Fault", fr: "Défaut", es: "Falla"}}}
+  - {tag: VAT_STATE_R, area: hr, address: 26, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: states,
+     name: {en: "Right vat state", fr: "État cuve droite", es: "Estado tina derecha"}, enum: *vat_states}
+  - {tag: HEAT_OUT_L, area: hr, address: 27, type: UINT16, scale: 0.1, unit: "%", access: R, owner: plc, group: heating, min: 0, max: 100,
+     name: {en: "Left heater output (14.4 kW)", fr: "Sortie chauffe gauche (14,4 kW)", es: "Salida calefacción izquierda (14,4 kW)"}}
+  - {tag: HEAT_OUT_R, area: hr, address: 28, type: UINT16, scale: 0.1, unit: "%", access: R, owner: plc, group: heating, min: 0, max: 100,
+     name: {en: "Right heater output (14.4 kW)", fr: "Sortie chauffe droite (14,4 kW)", es: "Salida calefacción derecha (14,4 kW)"}}
+  - {tag: COOK_REMAIN_L, area: hr, address: 29, type: UINT16, scale: 1, unit: "s", access: R, owner: plc, group: baskets, min: 0, max: 1800,
+     name: {en: "Left cook time remaining", fr: "Temps de cuisson restant gauche", es: "Tiempo de cocción restante izquierda"}}
+  - {tag: COOK_REMAIN_R, area: hr, address: 30, type: UINT16, scale: 1, unit: "s", access: R, owner: plc, group: baskets, min: 0, max: 1800,
+     name: {en: "Right cook time remaining", fr: "Temps de cuisson restant droite", es: "Tiempo de cocción restante derecha"}}
+  - {tag: BATCH_CNT_L, area: hr, address: 31, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: filtering,
+     name: {en: "Left batches since last filtering", fr: "Paniers gauche depuis la dernière filtration", es: "Tandas izquierda desde el último filtrado"}}
+  - {tag: BATCH_CNT_R, area: hr, address: 32, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: filtering,
+     name: {en: "Right batches since last filtering", fr: "Paniers droit depuis la dernière filtration", es: "Tandas derecha desde el último filtrado"}}
+  - {tag: UNIT_STATE, area: hr, address: 33, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: states,
+     name: {en: "Fryer state", fr: "État de la friteuse", es: "Estado de la freidora"},
+     enum: {0: {en: "Off", fr: "Arrêt", es: "Apagada"}, 1: {en: "On", fr: "En marche", es: "Encendida"},
+            2: {en: "Fault", fr: "Défaut", es: "Falla"}}}
+  - {tag: ALARM_WORD, area: hr, address: 34, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: alarms,
+     name: {en: "Alarm word (bits)", fr: "Mot d'alarmes (bits)", es: "Palabra de alarmas (bits)"}}
+  - {tag: PLC_HEARTBEAT, area: hr, address: 35, type: UINT16, scale: 1, unit: "", access: R, owner: plc, group: comms,
+     name: {en: "PLC heartbeat", fr: "Battement automate", es: "Latido del PLC"}}
+
+  # ---------------- Commands (hmi) ------------------------------- M172 8996..9004 (BOOL in a register)
+  - {tag: CMD_ENABLE,   area: hr, address: 36, type: BOOL, access: RW, owner: hmi, group: commands,
+     name: {en: "Fryer ON command", fr: "Ordre de marche friteuse", es: "Orden de encendido freidora"}}
+  - {tag: CMD_COOK_L,   area: hr, address: 37, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Start cook left (pulse)", fr: "Lancer cuisson gauche (impulsion)", es: "Iniciar cocción izquierda (pulso)"}}
+  - {tag: CMD_COOK_R,   area: hr, address: 38, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Start cook right (pulse)", fr: "Lancer cuisson droite (impulsion)", es: "Iniciar cocción derecha (pulso)"}}
+  - {tag: CMD_CANCEL_L, area: hr, address: 39, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Cancel left (pulse)", fr: "Annuler gauche (impulsion)", es: "Cancelar izquierda (pulso)"}}
+  - {tag: CMD_CANCEL_R, area: hr, address: 40, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Cancel right (pulse)", fr: "Annuler droite (impulsion)", es: "Cancelar derecha (pulso)"}}
+  - {tag: CMD_FILTER_L, area: hr, address: 41, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Start filtering left (pulse)", fr: "Lancer filtration gauche (impulsion)", es: "Iniciar filtrado izquierda (pulso)"}}
+  - {tag: CMD_FILTER_R, area: hr, address: 42, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Start filtering right (pulse)", fr: "Lancer filtration droite (impulsion)", es: "Iniciar filtrado derecha (pulso)"}}
+  - {tag: CMD_IDLE,     area: hr, address: 43, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Idle mode on / off (pulse)", fr: "Veille marche / arrêt (impulsion)", es: "Modo reposo on / off (pulso)"}}
+  - {tag: CMD_ALARM_RESET, area: hr, address: 44, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
+     name: {en: "Alarm reset (pulse)", fr: "Réarmement alarmes (impulsion)", es: "Reset de alarmas (pulso)"}}
+
+  # ---------------- PLC digital outputs (plc) -------------------- M172 9005..9011 (BOOL in a register)
+  - {tag: LIFT_DOWN_L, area: hr, address: 45, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Left basket lift down", fr: "Descente panier gauche", es: "Bajar canasta izquierda"}}
+  - {tag: LIFT_DOWN_R, area: hr, address: 46, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Right basket lift down", fr: "Descente panier droit", es: "Bajar canasta derecha"}}
+  - {tag: RET_VALVE_L, area: hr, address: 47, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Oil return valve left", fr: "Vanne de retour huile gauche", es: "Válvula de retorno aceite izquierda"}}
+  - {tag: RET_VALVE_R, area: hr, address: 48, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Oil return valve right", fr: "Vanne de retour huile droite", es: "Válvula de retorno aceite derecha"}}
+  - {tag: PUMP_RUN,    area: hr, address: 49, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Filter oil pump", fr: "Pompe de filtration", es: "Bomba de filtrado"}}
+  - {tag: HOOD_FAN,    area: hr, address: 50, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Ventless hood blower", fr: "Ventilateur de hotte", es: "Ventilador de campana"}}
+  - {tag: BUZZER,      area: hr, address: 51, type: BOOL, access: R, owner: plc, group: outputs,
+     name: {en: "Buzzer", fr: "Avertisseur sonore", es: "Zumbador"}}
+
+  # ---------------- Alarms (plc) --------------------------------- M172 9012..9026 (BOOL in a register)
+  - {tag: AL_HI_LIMIT_L, area: hr, address: 52, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-04 Left high temperature limit reached", fr: "E-04 Limite haute température gauche", es: "E-04 Límite de alta temperatura izquierda"}}
+  - {tag: AL_HI_LIMIT_R, area: hr, address: 53, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-04 Right high temperature limit reached", fr: "E-04 Limite haute température droite", es: "E-04 Límite de alta temperatura derecha"}}
+  - {tag: AL_LOW_OIL_L, area: hr, address: 54, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "Left oil level low (fire risk)", fr: "Niveau d'huile bas gauche (risque d'incendie)", es: "Nivel de aceite bajo izquierda (riesgo de incendio)"}}
+  - {tag: AL_LOW_OIL_R, area: hr, address: 55, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "Right oil level low (fire risk)", fr: "Niveau d'huile bas droite (risque d'incendie)", es: "Nivel de aceite bajo derecha (riesgo de incendio)"}}
+  - {tag: AL_PROBE_L, area: hr, address: 56, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-09 Left temperature probe error", fr: "E-09 Erreur sonde de température gauche", es: "E-09 Error sonda de temperatura izquierda"}}
+  - {tag: AL_PROBE_R, area: hr, address: 57, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-09 Right temperature probe error", fr: "E-09 Erreur sonde de température droite", es: "E-09 Error sonda de temperatura derecha"}}
+  - {tag: AL_NO_HEAT_L, area: hr, address: 58, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-10 Left temperature not rising (no heat)", fr: "E-10 La température gauche ne monte pas", es: "E-10 La temperatura izquierda no sube"}}
+  - {tag: AL_NO_HEAT_R, area: hr, address: 59, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-10 Right temperature not rising (no heat)", fr: "E-10 La température droite ne monte pas", es: "E-10 La temperatura derecha no sube"}}
+  - {tag: AL_LIFT_L, area: hr, address: 60, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-01BL Left auto-lift basket problem", fr: "E-01BL Problème élévateur panier gauche", es: "E-01BL Problema elevador canasta izquierda"}}
+  - {tag: AL_LIFT_R, area: hr, address: 61, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-01BR Right auto-lift basket problem", fr: "E-01BR Problème élévateur panier droit", es: "E-01BR Problema elevador canasta derecha"}}
+  - {tag: AL_PUMP_OVL, area: hr, address: 62, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "E-03 Oil pump overloaded (clean the filter)", fr: "E-03 Pompe à huile surchargée (nettoyer le filtre)", es: "E-03 Bomba de aceite sobrecargada (limpiar el filtro)"}}
+  - {tag: AL_HOOD_FILTER, area: hr, address: 63, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "Hood HEPA filter needs replacement", fr: "Filtre HEPA de hotte à remplacer", es: "Filtro HEPA de campana a reemplazar"}}
+  - {tag: AL_HOOD_AIRFLOW, area: hr, address: 64, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "Hood airflow too low (fryer shut off)", fr: "Débit de hotte trop faible (friteuse arrêtée)", es: "Caudal de campana muy bajo (freidora apagada)"}}
+  - {tag: AL_INTERLOCK, area: hr, address: 65, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "Hood filters not installed (interlock)", fr: "Filtres de hotte non installés (verrouillage)", es: "Filtros de campana no instalados (enclavamiento)"}}
+  - {tag: AL_FIRE, area: hr, address: 66, type: BOOL, access: R, owner: plc, group: alarms, alarm: true,
+     name: {en: "Fire suppression system discharged", fr: "Système d'extinction déclenché", es: "Sistema de extinción disparado"}}
