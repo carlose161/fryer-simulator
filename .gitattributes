@@ -1,2 +1,3 @@
 # Machine Expert HVAC import file: keep CRLF exactly as generated
 plc/*.csv -text
+*.bat text eol=crlf

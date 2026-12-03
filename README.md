@@ -80,6 +80,12 @@ python main.py
 
 Options: `python main.py --mode hil --ip 192.168.1.50 --connect --lang es`
 
+**If the window closes or the start fails on Windows:** `run_windows.bat` now stops with the
+error on screen and writes everything to `run_log.txt` next to it. You can also open a Command
+Prompt in the `fryer_simulator` folder and type `run_windows.bat` so the window stays open.
+If the dependencies fail to install, check the internet connection and use Python 3.10–3.12
+(64-bit); the next run retries the installation by itself.
+
 ## Quick start (no PLC)
 
 1. Mode **Simulation**, press **Connect**.
