@@ -26,9 +26,17 @@ if errorlevel 1 goto :fail_venv
 REM ---- Dependencies: installed until they succeed once (marker file .venv\deps_ok.txt)
 if exist ".venv\deps_ok.txt" goto :deps_ok
 echo Installing the dependencies, first run only, it can take a few minutes ...
+if exist "%~dp0wheels\*.whl" goto :deps_offline
 "%VPY%" -m pip install --upgrade pip >> "%LOG%" 2>&1
 "%VPY%" -m pip install -r requirements.txt >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail_pip
+goto :deps_check
+:deps_offline
+REM Offline package: install only from the wheels folder, no internet needed
+echo Offline install from the wheels folder ...
+"%VPY%" -m pip install --no-index --find-links "%~dp0wheels" -r requirements.txt >> "%LOG%" 2>&1
+if errorlevel 1 goto :fail_pip
+:deps_check
 "%VPY%" -c "import PySide6, pyqtgraph, pymodbus, yaml" >> "%LOG%" 2>&1
 if errorlevel 1 goto :fail_pip
 echo ok> ".venv\deps_ok.txt"
@@ -55,6 +63,7 @@ goto :end_error
 echo.
 echo ERROR: the dependencies could not be installed. Check the internet connection and the Python
 echo version: use Python 3.10 to 3.12 64-bit if a newer one fails. The next run will try again.
+echo If the company network blocks pypi.org, use the offline package (folder "wheels" next to this file).
 goto :end_error
 
 :fail_run

@@ -86,6 +86,12 @@ Prompt in the `fryer_simulator` folder and type `run_windows.bat` so the window 
 If the dependencies fail to install, check the internet connection and use Python 3.10–3.12
 (64-bit); the next run retries the installation by itself.
 
+**Offline install (network that blocks pypi.org):** use the offline ZIP, which has a `wheels`
+folder with every dependency for Windows 64-bit and Python 3.11 to 3.14. When `run_windows.bat`
+finds that folder it installs from it with no internet. To build the folder on a computer that has
+internet: `pip download --platform win_amd64 --python-version 3.14 --implementation cp --only-binary=:all: -d wheels -r requirements.txt`
+(repeat with your Python version if it is not 3.14).
+
 ## Quick start (no PLC)
 
 1. Mode **Simulation**, press **Connect**.

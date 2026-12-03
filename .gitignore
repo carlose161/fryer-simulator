@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 .pytest_cache/
 run_log.txt
+wheels/
