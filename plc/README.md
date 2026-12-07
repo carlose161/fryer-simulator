@@ -113,8 +113,12 @@ Send me the error message and I will adapt it.
    * `fault lift_r on` and `cook R` → E-01BR, right vat in **Fault**; `fault lift_r off` and `reset`.
    * `fault contactor_l on` → hi-limit E-04. In HIL the hi-limit button of the simulated fryer is
      pushed with `sim hl_reset 1` (oil below 200 °C), then `reset`.
-4. If values look **shifted by one position**, your tool counts from 1: set
-   `address_offset: 8959` (or 8961) in `templates/fryer_mb502_m172.yaml`.
+4. **Address shift of one.** On site the M172 answered table address N at Modbus protocol address
+   N-1 (a write to 8984 landed on 8985), so the template has `plc_address_shift: -1`: the simulator
+   keeps the table addresses (8960...) everywhere, including `raw read` / `raw write`, and subtracts 1
+   only on the wire to a real PLC. If on your controller every value appears one register late
+   instead, set it to `0` (or try it live with the console command `shift 0`). Check with
+   `PLC_HEARTBEAT`: it must go up 1 per second in its own row.
 
 ## What the program does
 
@@ -192,3 +196,5 @@ the value for that Status Variable. Check in the Status Variables table of Machi
 3. The application is built, downloaded and the controller is in **Run** after the change
    (a Status Variable change needs a new download).
 4. Test one write from the console: `raw write hr 8984 1`, then `raw read hr 8984 1`.
+5. A one-register address shift also gives exception 04: the write lands on the next row, which is
+   ReadOnly. See `plc_address_shift` above.

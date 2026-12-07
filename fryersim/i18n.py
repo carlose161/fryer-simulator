@@ -87,6 +87,7 @@ TEXT: dict[str, dict[str, str]] = {
   alarms                        active alarms
   raw read <hr|ir|coil|di> <addr> [n]    raw Modbus read
   raw write <hr|coil> <addr> <v> [v...]  raw Modbus write
+  shift [n]                     PLC address shift on the wire (M172: -1)
   --- Simulation / HIL mode only ---
   fault [name on|off]           inject faults (no arguments: list)
   sim [param value]             process parameters (no arguments: list)
@@ -111,6 +112,7 @@ TEXT: dict[str, dict[str, str]] = {
   alarms                        alarmes actives
   raw read <hr|ir|coil|di> <adr> [n]     lecture Modbus brute
   raw write <hr|coil> <adr> <v> [v...]   écriture Modbus brute
+  shift [n]                     décalage d'adresse vers l'automate (M172 : -1)
   --- Mode Simulation / HIL uniquement ---
   fault [nom on|off]            injecte des défauts (sans argument : liste)
   sim [param valeur]            paramètres du procédé (sans argument : liste)
@@ -135,6 +137,7 @@ TEXT: dict[str, dict[str, str]] = {
   alarms                        alarmas activas
   raw read <hr|ir|coil|di> <dir> [n]     lectura cruda Modbus
   raw write <hr|coil> <dir> <v> [v...]   escritura cruda Modbus
+  shift [n]                     desfase de dirección hacia el PLC (M172: -1)
   --- solo modo Simulación / HIL ---
   fault [nombre on|off]         inyecta fallas (sin argumentos: lista)
   sim [param valor]             parámetros del proceso (sin argumentos: lista)
@@ -160,6 +163,9 @@ TEXT: dict[str, dict[str, str]] = {
     "cmd.in_chart": _t("In chart: {tags}", "Dans le graphique : {tags}", "En gráfica: {tags}"),
     "cmd.empty": _t("(empty)", "(vide)", "(vacía)"),
     "cmd.no_alarms": _t("No active alarms", "Aucune alarme active", "Sin alarmas activas"),
+    "cmd.shift": _t("PLC address shift = {n}: table address 8960 is sent as Modbus address {ex}",
+                    "Décalage d'adresse automate = {n} : l'adresse 8960 du tableau est envoyée en {ex}",
+                    "Desfase de dirección PLC = {n}: la dirección 8960 de la tabla se envía como {ex}"),
     "cmd.usage_raw": _t("Usage: raw read <area> <addr> [n]  |  raw write <area> <addr> <v...>",
                         "Usage : raw read <zone> <adr> [n]  |  raw write <zone> <adr> <v...>",
                         "Uso: raw read <area> <dir> [n]  |  raw write <area> <dir> <v...>"),

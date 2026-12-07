@@ -42,6 +42,8 @@ machine:
 modbus:
   unit_id: 1
   address_offset: 8960   # M172 Status Variables start at 8960
+  plc_address_shift: -1  # the M172 answers table address N at Modbus protocol address N-1 (seen on site);
+                         # used only towards a real PLC. Set 0 if every value appears one register late.
   word_order: big
   max_block: 100         # maximum registers per read request (67 -> one request)
 

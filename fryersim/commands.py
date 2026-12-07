@@ -154,6 +154,15 @@ class CommandProcessor:
             return f"{area.upper()} {addr} <- {vals} OK"
         return tr("cmd.bad_raw")
 
+    def cmd_shift(self, a):
+        """shift [n]: address shift on the wire to a real PLC (protocol address = table address + n)."""
+        if a:
+            self.e.tpl.plc_address_shift = int(a[0])
+            if self.e.link and self.e.mode != "sim":
+                self.e.link.shift = self.e.tpl.plc_address_shift
+        n = self.e.tpl.plc_address_shift
+        return tr("cmd.shift", n=n, ex=8960 + n)
+
     def _model(self):
         m = self.e.sim_model
         if m is None:

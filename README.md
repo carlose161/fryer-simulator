@@ -28,7 +28,7 @@ toolbar selector, without dropping the PLC connection.
 * **Variables table** to read and write (double-click an RW variable).
 * **Command console** (`help` for the list): `start`, `cook L`, `cook R`, `cancel L`, `filter R`,
   `idle`, `reset`, `read OIL_T_L`, `SP_COOK_T_R = 175`, `w SP_COOK_TIME_L 150`, `alarms`, `info VAT_STATE_L`,
-  `raw read hr 8960 67`...
+  `raw read hr 8960 67`, `shift -1`...
 * **Three operating modes**:
 
 | Mode | Purpose |
@@ -113,8 +113,9 @@ internet: `pip download --platform win_amd64 --python-version 3.14 --implementat
    real), enter the IP, port 502 and unit 1, and press **Connect**.
 3. `raw read hr 8960 67` in the console shows the raw registers; `PLC_HEARTBEAT` (8995) must go up
    1 per second.
-4. If readings appear shifted by one position, set `address_offset` in
-   `templates/fryer_mb502_m172.yaml` to `8959` (or `8961`).
+4. The M172 answers table address N at Modbus address N-1, so the template has
+   `plc_address_shift: -1` (only on the wire to a real PLC). If readings still look shifted by one
+   position, try `shift 0` in the console and set that value in `templates/fryer_mb502_m172.yaml`.
 
 The full Modbus map is in [`docs/SIGNAL_STANDARD.md`](docs/SIGNAL_STANDARD.md) (also as CSV:
 `docs/modbus_map_fryer_mb502.csv`, or **File → Export Modbus map**).

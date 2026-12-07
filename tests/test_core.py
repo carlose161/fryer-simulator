@@ -102,3 +102,24 @@ def test_languages():
         assert set(entry) == {"en", "fr", "es"}, key
     for sig in tpl.signals:
         assert set(sig._name) == {"en", "fr", "es"}, sig.tag
+
+
+def test_plc_address_shift_on_the_wire():
+    """The M172 template sends table address N as protocol address N-1; the virtual PLC uses no shift."""
+    from fryersim.fakeplc import FakePLC
+    from fryersim.modbus_link import ModbusLink
+    from fryersim.signals import load_template
+    tpl = load_template("fryer_mb502_m172")
+    assert tpl.plc_address_shift == -1
+    plc = FakePLC(tpl, "127.0.0.1", 0)
+    plc.start()
+    try:
+        link = ModbusLink(tpl, "127.0.0.1", plc.port)
+        assert link.connect()
+        link.shift = -1
+        link.write_raw("hr", 9001, [1234])
+        assert plc.store.read("hr", 9000, 1) == [1234]
+        assert link.read_raw("hr", 9001, 1) == [1234]
+        link.close()
+    finally:
+        plc.stop()

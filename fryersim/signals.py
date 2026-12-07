@@ -164,6 +164,9 @@ class MachineTemplate:
         mb = data.get("modbus", {})
         self.unit_id: int = int(mb.get("unit_id", 1))
         self.address_offset: int = int(mb.get("address_offset", 0))
+        # added to every address on the wire to a real PLC (not the internal virtual PLC):
+        # -1 when the PLC numbers its table from 1 (Modbus protocol address = table address - 1)
+        self.plc_address_shift: int = int(mb.get("plc_address_shift", 0))
         self.word_order: str = mb.get("word_order", "big")
         self.max_block: int = int(mb.get("max_block", 100))
         self.default_trend: list[str] = list(data.get("default_trend", []))

@@ -54,6 +54,8 @@ class Engine:
         if mode == "hil":
             self.model = create_model(self.tpl.model, self.tpl)
         self.link = ModbusLink(self.tpl, host, port, unit_id)
+        if mode != "sim":
+            self.link.shift = self.tpl.plc_address_shift
         if not self.link.connect():
             self.on_status(tr("eng.no_conn", addr=f"{host}:{port}"), False)
             self.on_log(tr("eng.cant_connect", addr=f"{host}:{port}"))
