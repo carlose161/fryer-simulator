@@ -15,6 +15,9 @@ from fryersim.signals import load_template  # noqa: E402
 HEADER = ["Address", "Name", "Installer type", "IEC type", "Size", "ReadOnly", "Default value", "Min", "Max",
           "Scale", "Offset", "Unit", "Format", "Installer accessLevel", "Description", "Note"]
 INSTALLER = {"INT16": "Signed 16-bit", "UINT16": "Unsigned 16-bit", "BOOL": "Boolean"}
+# Explicit Min / Max on every row: with empty fields the M172 can take the range as 0..0 and answer
+# a Modbus write with exception 04 (slave device failure). The full range of the type never refuses a value.
+RANGE = {"INT16": ("-32768", "32767"), "UINT16": ("0", "65535"), "BOOL": ("0", "1")}
 IEC = {"INT16": "INT", "UINT16": "UINT", "BOOL": "BOOL"}
 WRITER = {"process": "written by simulator (process)", "hmi": "written by simulator (HMI)", "plc": "written by PLC"}
 
@@ -47,7 +50,7 @@ def main(template="fryer_mb502_m172"):
             note += " - pulse - the PLC writes it back to 0"
         iec = "WORD" if s.tag == "ALARM_WORD" else IEC[s.type]
         row = [str(s.address + tpl.address_offset), s.tag, INSTALLER[s.type], iec, "",
-               "True" if s.owner == "plc" else "False", default, "", "", "1", "0", "", "", "Always visible",
+               "True" if s.owner == "plc" else "False", default, *RANGE[s.type], "1", "0", "", "", "Always visible",
                clean(s.name + unit_text(s)), clean(note)]
         lines.append(",".join(f'"{c}"' for c in row) + ",")
     data = ("\r\n".join(lines) + "\r\n").encode("ascii")

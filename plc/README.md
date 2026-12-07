@@ -178,3 +178,17 @@ exporter now writes only letters, digits, spaces and `( ) . - _ =` in the Descri
 columns. If a table was already imported only up to 9002, import
 `status_variables_m172_part2_9003_9026.csv` to add the missing rows 9003 to 9026 without
 touching the ones already there.
+
+### Write refused with exception 04 (`FC06 8984: ExceptionResponse(... exception_code=4)`)
+
+The M172 answers a Modbus write with exception 04 (slave device failure) when it does not accept
+the value for that Status Variable. Check in the Status Variables table of Machine Expert HVAC:
+
+1. **Min / Max**: an empty range can be taken as 0..0, so any value other than 0 is refused. The
+   CSV now fills every row with the full range of its type (BOOL 0..1, UINT 0..65535,
+   INT -32768..32767). Re-import it or type those limits by hand.
+2. **ReadOnly**: every row "written by simulator" must have ReadOnly = False. Only the rows
+   "written by PLC" are True.
+3. The application is built, downloaded and the controller is in **Run** after the change
+   (a Status Variable change needs a new download).
+4. Test one write from the console: `raw write hr 8984 1`, then `raw read hr 8984 1`.
