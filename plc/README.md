@@ -170,3 +170,11 @@ HMI heartbeat. It also checks that every program is called and that the Status V
 import file and the simulator template match. Run it with
 `python -m pytest tests/test_plc_st.py -s` to see each step.
 This validates the logic but **does not replace compiling in Machine Expert HVAC**.
+
+### If the import stops before 9026
+
+Machine Expert HVAC can stop importing at a row whose text it does not accept, with no error. The
+exporter now writes only letters, digits, spaces and `( ) . - _ =` in the Description and Note
+columns. If a table was already imported only up to 9002, import
+`status_variables_m172_part2_9003_9026.csv` to add the missing rows 9003 to 9026 without
+touching the ones already there.

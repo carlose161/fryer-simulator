@@ -111,7 +111,7 @@ is filtered. Only one vat can use the filter pump at a time.
 | 9000 | `CMD_CANCEL_R` | Cancel right (pulse) | BOOL |  |  | RW | hmi |  |  | pulse (PLC writes 0) |
 | 9001 | `CMD_FILTER_L` | Start filtering left (pulse) | BOOL |  |  | RW | hmi |  |  | pulse (PLC writes 0) |
 | 9002 | `CMD_FILTER_R` | Start filtering right (pulse) | BOOL |  |  | RW | hmi |  |  | pulse (PLC writes 0) |
-| 9003 | `CMD_IDLE` | Idle mode on / off (pulse) | BOOL |  |  | RW | hmi |  |  | pulse (PLC writes 0) |
+| 9003 | `CMD_IDLE` | Idle mode toggle (pulse) | BOOL |  |  | RW | hmi |  |  | pulse (PLC writes 0) |
 | 9004 | `CMD_ALARM_RESET` | Alarm reset (pulse) | BOOL |  |  | RW | hmi |  |  | pulse (PLC writes 0) |
 | 9005 | `LIFT_DOWN_L` | Left basket lift down | BOOL |  |  | R | plc |  |  |  |
 | 9006 | `LIFT_DOWN_R` | Right basket lift down | BOOL |  |  | R | plc |  |  |  |

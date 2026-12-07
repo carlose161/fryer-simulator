@@ -26,6 +26,13 @@ def unit_text(s):
     return f" (x{s.scale:g} {unit})" if s.scale != 1 else f" ({unit})"
 
 
+def clean(text):
+    """Keeps only characters the Machine Expert importer accepts for sure: letters, digits, space and
+    ( ) . - _ =. A "/" or a comma inside a field made the import stop at that row."""
+    text = text.replace("m3/h", "m3 per h").replace("/", "-").replace(",", " -").replace("%", "pct")
+    return "".join(c for c in text if c.isascii() and (c.isalnum() or c in " ().-_=")).strip()
+
+
 def main(template="fryer_mb502_m172"):
     set_language("en")
     tpl = load_template(template)
@@ -37,16 +44,22 @@ def main(template="fryer_mb502_m172"):
         if s.enum:
             note += " - " + " ".join(f"{k}={v}" for k, v in s.enum.items())
         if s.pulse:
-            note += " - pulse, the PLC writes it back to 0"
+            note += " - pulse - the PLC writes it back to 0"
         iec = "WORD" if s.tag == "ALARM_WORD" else IEC[s.type]
         row = [str(s.address + tpl.address_offset), s.tag, INSTALLER[s.type], iec, "",
                "True" if s.owner == "plc" else "False", default, "", "", "1", "0", "", "", "Always visible",
-               s.name + unit_text(s), note]
+               clean(s.name + unit_text(s)), clean(note)]
         lines.append(",".join(f'"{c}"' for c in row) + ",")
     data = ("\r\n".join(lines) + "\r\n").encode("ascii")
     with open(out, "wb") as f:
         f.write(data)
     print(f"{len(tpl.signals)} Status Variables -> {os.path.normpath(out)}")
+    # Second file with only the rows from 9003 on, to complete a table that was imported only up to 9002
+    part = os.path.join(os.path.dirname(out), "status_variables_m172_part2_9003_9026.csv")
+    rows = [lines[0]] + [l for l in lines[1:] if int(l.split(",")[0].strip('"')) >= 9003]
+    with open(part, "wb") as f:
+        f.write(("\r\n".join(rows) + "\r\n").encode("ascii"))
+    print(f"{len(rows) - 1} Status Variables -> {os.path.normpath(part)}")
 
 
 if __name__ == "__main__":

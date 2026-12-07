@@ -167,7 +167,7 @@ signals:
   - {tag: CMD_FILTER_R, area: hr, address: 42, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
      name: {en: "Start filtering right (pulse)", fr: "Lancer filtration droite (impulsion)", es: "Iniciar filtrado derecha (pulso)"}}
   - {tag: CMD_IDLE,     area: hr, address: 43, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
-     name: {en: "Idle mode on / off (pulse)", fr: "Veille marche / arrêt (impulsion)", es: "Modo reposo on / off (pulso)"}}
+     name: {en: "Idle mode toggle (pulse)", fr: "Veille marche / arrêt (impulsion)", es: "Modo reposo on / off (pulso)"}}
   - {tag: CMD_ALARM_RESET, area: hr, address: 44, type: BOOL, access: RW, owner: hmi, group: commands, pulse: true,
      name: {en: "Alarm reset (pulse)", fr: "Réarmement alarmes (impulsion)", es: "Reset de alarmas (pulso)"}}
 

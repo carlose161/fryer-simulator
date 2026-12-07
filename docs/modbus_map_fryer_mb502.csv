@@ -42,7 +42,7 @@ CMD_CANCEL_L;Cancel left (pulse);HR;8999;BOOL;1.0;;RW;hmi;Commands;;;;
 CMD_CANCEL_R;Cancel right (pulse);HR;9000;BOOL;1.0;;RW;hmi;Commands;;;;
 CMD_FILTER_L;Start filtering left (pulse);HR;9001;BOOL;1.0;;RW;hmi;Commands;;;;
 CMD_FILTER_R;Start filtering right (pulse);HR;9002;BOOL;1.0;;RW;hmi;Commands;;;;
-CMD_IDLE;Idle mode on / off (pulse);HR;9003;BOOL;1.0;;RW;hmi;Commands;;;;
+CMD_IDLE;Idle mode toggle (pulse);HR;9003;BOOL;1.0;;RW;hmi;Commands;;;;
 CMD_ALARM_RESET;Alarm reset (pulse);HR;9004;BOOL;1.0;;RW;hmi;Commands;;;;
 LIFT_DOWN_L;Left basket lift down;HR;9005;BOOL;1.0;;R;plc;Outputs;;;;
 LIFT_DOWN_R;Right basket lift down;HR;9006;BOOL;1.0;;R;plc;Outputs;;;;
