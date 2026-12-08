@@ -182,11 +182,38 @@ class CommandProcessor:
         m = self._model()
         if not a:
             return "\n".join(f"{k:<12}{m.params.get(k, ''):<10}{m.param_text(k)}" for k in m.PARAMS)
+        if a[0].lower() == "oil_t":                      # sim oil_t L 170
+            return self.cmd_preheat(a[1:])
         if len(a) < 2:
             return tr("cmd.usage_sim")
         val = float("nan") if a[1].lower() == "auto" else float(a[1])
         m.set_param(a[0].lower(), val)
         return f"{a[0]} = {a[1]}"
+
+    def cmd_demo(self, a):
+        """demo [x]: demo speed of the thermal process (x1..x20), PLC timers stay real time."""
+        m = self._model()
+        if a:
+            m.set_param("demo_x", float(a[0].lower().lstrip("x")))
+        return tr("cmd.demo", v=f"{m.params['demo_x']:g}")
+
+    def cmd_preheat(self, a):
+        """preheat [L|R] [temp]: the oil jumps to temp (default: the cook setpoint of the vat)."""
+        m = self._model()
+        sides, temp = ["L", "R"], None
+        for x in a:
+            if x.upper() in ("L", "R"):
+                sides = [x.upper()]
+            elif x.lower() not in ("both", "all"):
+                temp = float(x)
+        out = []
+        for side in sides:
+            t = temp
+            if t is None:
+                t = self.e.values.get(f"SP_COOK_T_{side}") or self.e.tpl.get(f"SP_COOK_T_{side}").default or 177.0
+            m.set_oil_temp(side, t)
+            out.append(tr("cmd.preheat", side=side, t=f"{m.vat[side].t:.0f}"))
+        return "\n".join(out)
 
     def cmd_speed(self, a):
         if not self.e.fakeplc:

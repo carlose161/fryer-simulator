@@ -33,7 +33,14 @@ QTabBar::tab:selected { background: #24384d; }
 QHeaderView::section { background: #0f1720; color: #8aa0b4; border: 0; border-bottom: 1px solid #2c3e50; padding: 4px; }
 QMenuBar, QMenu { background: #0f1720; color: #e8eef4; } QMenu::item:selected, QMenuBar::item:selected { background: #2b5d9c; }
 QSplitter::handle { background: #2c3e50; }
+QToolBar#demo { background: #2a1d0c; border-bottom: 1px solid #a8641a; }
+QLabel#demo_badge { background: #e08a1e; color: #16202b; font-weight: bold; border-radius: 4px; padding: 3px 8px; }
+QPushButton#demo_btn { background: #8a4f12; border: 1px solid #e08a1e; font-weight: bold; }
+QPushButton#demo_btn:hover { background: #a8641a; }
+QPushButton:disabled, QComboBox:disabled, QSpinBox:disabled { color: #5c6b7a; }
 """
+
+DEMO_FACTORS = (1, 2, 5, 10, 20)
 
 
 class Bridge(QObject):
@@ -180,7 +187,52 @@ class MainWindow(QMainWindow):
         self.lbl_status = QLabel("  ● " + tr("eng.disconnected"))
         self.lbl_status.setStyleSheet("color:#8aa0b4; font-weight:bold;")
         tb.addWidget(self.lbl_status)
+        self._build_demo_toolbar()
         self._mode_changed()
+
+    def _build_demo_toolbar(self):
+        """Demo controls (client presentations): faster oil heating and direct oil temperature."""
+        self.addToolBarBreak()
+        tb = QToolBar("Demo", objectName="demo")
+        tb.setMovable(False)
+        self.addToolBar(tb)
+        tb.addWidget(QLabel(tr("gui.demo"), objectName="demo_badge"))
+        tb.addWidget(QLabel(tr("gui.demo_speed")))
+        self.cb_demo = QComboBox()
+        for f in DEMO_FACTORS:
+            self.cb_demo.addItem(f"x{f}", f)
+        self.cb_demo.setToolTip(tr("gui.demo_speed_tip"))
+        self.cb_demo.currentIndexChanged.connect(self._apply_demo_speed)
+        tb.addWidget(self.cb_demo)
+        tb.addSeparator()
+        tb.addWidget(QLabel(tr("gui.preheat_t")))
+        self.sp_oil = QSpinBox(minimum=20, maximum=230, value=177, suffix=" °C")
+        self.sp_oil.setToolTip(tr("gui.preheat_tip"))
+        tb.addWidget(self.sp_oil)
+        self.demo_widgets = [self.cb_demo, self.sp_oil]
+        for key, arg in (("gui.preheat_l", "L"), ("gui.preheat_r", "R"), ("gui.preheat_both", "")):
+            b = QPushButton(tr(key), objectName="demo_btn")
+            b.setToolTip(tr("gui.preheat_tip"))
+            b.clicked.connect(lambda _c=False, a=arg: self._log(self.cmd.execute(f"preheat {a} {self.sp_oil.value()}")))
+            tb.addWidget(b)
+            self.demo_widgets.append(b)
+
+    def _apply_demo_speed(self, *_):
+        model = self.engine.sim_model
+        if model is not None and "demo_x" in model.params:
+            self._log(self.cmd.execute(f"demo {self.cb_demo.currentData()}"))
+
+    def _update_demo(self):
+        model = self.engine.sim_model if self.engine.running else None
+        on = model is not None
+        for w in self.demo_widgets:
+            w.setEnabled(on)
+        if on and "demo_x" in model.params:
+            i = self.cb_demo.findData(int(round(model.params["demo_x"])))
+            if i >= 0 and i != self.cb_demo.currentIndex():
+                self.cb_demo.blockSignals(True)
+                self.cb_demo.setCurrentIndex(i)
+                self.cb_demo.blockSignals(False)
 
     def _build_central(self):
         cols = tr("gui.cols").split("|")
@@ -224,7 +276,7 @@ class MainWindow(QMainWindow):
         self.ed_cmd = QLineEdit(placeholderText=tr("gui.cmd_ph"))
         self.ed_cmd.setFont(QFont("Consolas", 10))
         words = ["help", "list", "read", "write", "info", "add", "remove", "trend", "start", "stop", "reset",
-                 "cook", "cancel", "filter", "idle", "alarms", "raw", "fault", "sim", "speed", "clear"] + [s.tag for s in self.tpl.signals]
+                 "cook", "cancel", "filter", "idle", "alarms", "raw", "fault", "sim", "speed", "demo", "preheat", "shift", "clear"] + [s.tag for s in self.tpl.signals]
         comp = QCompleter(words, self)
         comp.setCaseSensitivity(Qt.CaseInsensitive)
         self.ed_cmd.setCompleter(comp)
@@ -350,6 +402,10 @@ class MainWindow(QMainWindow):
         self.sp_speed.blockSignals(True)
         self.sp_speed.setValue(old.sp_speed.value())
         self.sp_speed.blockSignals(False)
+        self.cb_demo.blockSignals(True)
+        self.cb_demo.setCurrentIndex(old.cb_demo.currentIndex())
+        self.cb_demo.blockSignals(False)
+        self.sp_oil.setValue(old.sp_oil.value())
         self.console.setPlainText(old.console.toPlainText())
         QTimer.singleShot(0, lambda: self.console.verticalScrollBar().setValue(
             self.console.verticalScrollBar().maximum()))
@@ -370,6 +426,7 @@ class MainWindow(QMainWindow):
                                                  mode=mode_label(self.engine.mode)))
             self.lbl_status.setStyleSheet("color:#3ecf6e; font-weight:bold;")
             self._on_values(dict(self.engine.values), 0)
+        self._update_demo()
         self._log(tr("gui.lang_changed"))
 
     # ================================================================== connection
@@ -378,12 +435,15 @@ class MainWindow(QMainWindow):
         for w in (self.ed_ip, self.sp_port, self.sp_unit):
             w.setEnabled(not sim)
         self.sp_speed.setEnabled(sim)
+        if hasattr(self, "demo_widgets"):
+            self._update_demo()
 
     def toggle_connection(self):
         if self.engine.running:
             self.engine.stop()
             self.btn_conn.setText(tr("gui.connect"))
             self.cb_mode.setEnabled(True)
+            self._update_demo()
             return
         mode = self.cb_mode.currentData()
         self.settings.setValue("ip", self.ed_ip.text())
@@ -405,6 +465,9 @@ class MainWindow(QMainWindow):
             self.cb_mode.setEnabled(False)
             if self.engine.fakeplc:
                 self.engine.fakeplc.speed = self.sp_speed.value()
+            if self.cb_demo.currentData() != 1:
+                self._apply_demo_speed()
+        self._update_demo()
 
     def _on_status(self, msg, ok):
         col = "#3ecf6e" if ok else "#ff4d4d" if self.engine.running else "#8aa0b4"

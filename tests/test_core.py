@@ -123,3 +123,47 @@ def test_plc_address_shift_on_the_wire():
         link.close()
     finally:
         plc.stop()
+
+
+def _hil_loop(m, v, seconds, **cmd):
+    """Process every 0.5 s with the outputs of the last PLC scan (like HIL), control every 0.1 s."""
+    v.update(cmd)
+    temps = []
+    for i in range(int(seconds * 10)):
+        if i % 5 == 0:
+            v.update(m.process_step(0.5, dict(v)))
+        v.update(m.control_step(0.1, dict(v)))
+        temps.append(v["OIL_T_L"])
+    return temps
+
+
+def test_demo_speed_heats_fast_and_stays_stable():
+    from fryersim.models import create_model
+    tpl = load_template("fryer_mb502_m172")
+    m = create_model("fryer", tpl)
+    m.set_param("demo_x", 50)
+    assert m.params["demo_x"] == 20                      # clamped to x20
+    v = m.initial_values()
+    _hil_loop(m, v, 60, CMD_ENABLE=1)
+    assert v["VAT_STATE_L"] == 2 and abs(v["OIL_T_L"] - 177) < 1.5   # ready in 1 min instead of ~11
+    temps = _hil_loop(m, v, 120, CMD_COOK_L=1)
+    assert min(temps) > 150 and max(temps) < 182 and not v["ALARM_WORD"]
+    temps = _hil_loop(m, v, 120)
+    assert max(temps[-300:]) - min(temps[-300:]) < 1.0   # settled, no oscillation
+
+
+def test_preheat_jumps_the_oil_temperature():
+    from fryersim.commands import CommandProcessor
+    from fryersim.engine import Engine
+    tpl = load_template("fryer_mb502_m172")
+    e = Engine(tpl)
+    assert e.start("sim")
+    try:
+        c = CommandProcessor(e)
+        assert "170" in c.execute("preheat L 170")
+        assert abs(e.sim_model.vat["L"].t - 170) < 0.01 and e.sim_model.vat["R"].t < 40
+        c.execute("preheat")                               # both vats to their cook setpoint
+        assert abs(e.sim_model.vat["R"].t - 177) < 0.01
+        assert "x10" in c.execute("demo 10") and e.sim_model.params["demo_x"] == 10
+    finally:
+        e.stop()

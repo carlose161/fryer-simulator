@@ -37,6 +37,13 @@ toolbar selector, without dropping the PLC connection.
 | **Real PLC** | The program is the HMI: reads everything and writes setpoints/commands to the M172. |
 | **Real PLC + simulated process (HIL)** | The M172 runs its real control and Python simulates the fryer, writing the measurements to the PLC. Ideal for testing the PLC program without the fryer. |
 
+* **Demo bar** (orange, under the toolbar) for client presentations, in Simulation and HIL:
+  * **Heat-up speed** x1 / x2 / x5 / x10 / x20 makes only the oil heating, cooling and recovery
+    after a basket drop faster (console `demo 20`). The PLC timers (cook time, filtering, delays) stay
+    in real time, so it also works with the real M172 in HIL: at x20 a cold start is ready in about
+    40 s instead of 11 min.
+  * **Oil** + **Set oil L / Set oil R / Set both** puts the simulated oil straight at a temperature
+    (console `preheat L 170`, `preheat` = both vats at their cook setpoint, or `sim oil_t R 150`).
 * In Simulation/HIL: **fault injection** and process parameters from the **Simulation** menu or the
   console, and `speed 20` to speed up time (a cold start takes about 12 simulated minutes):
 
@@ -59,6 +66,7 @@ toolbar selector, without dropping the PLC connection.
 | `product_t` | -18 | Product temperature [°C] (-18 = frozen) |
 | `operator` | 1 | Simulated operator opens / closes the drain valves when the screen asks |
 | `drain_l`, `drain_r` | 0 | Drain valves by hand when `operator` = 0 |
+| `demo_x` | 1 | Demo heat-up speed x1..x20 (same as `demo`; oil only, PLC timers in real time) |
 | `hl_reset` | 0 | `sim hl_reset 1` = push the hi-limit reset buttons (oil below 200 °C) |
 
 ## Installation
@@ -95,8 +103,10 @@ internet: `pip download --platform win_amd64 --python-version 3.14 --implementat
 ## Quick start (no PLC)
 
 1. Mode **Simulation**, press **Connect**.
-2. Press **Fryer ON** (or type `start`), then `speed 20`: the hood blower starts, the airflow is
-   proven and both vats heat to 177 °C.
+2. Press **Fryer ON** (or type `start`), then choose **Heat-up speed x20** in the orange demo bar
+   (or `demo 20`): the hood blower starts, the airflow is proven and both vats heat to 177 °C in
+   under a minute. **Set both** jumps both vats straight to the setpoint. (`speed 20` speeds up
+   everything, PLC timers included, and only exists in Simulation.)
 3. When a vat shows **Ready**, `cook L` (or double-click **COOK**): the basket goes down, the
    countdown runs and the oil temperature drops with the frozen product and recovers.
 4. `filter R`: the right vat drains to the filter pan, the pump circulates the oil and refills the

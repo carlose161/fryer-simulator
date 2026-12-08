@@ -5,6 +5,8 @@
 
        P   = Kp * e
        I   = LIMIT(Lo - P,  I + Kp * e * dt / Ti,  Hi - P)    (anti-windup)
+       I   = LIMIT(Lo, I, Hi)          (the integral alone also stays in the output range,
+                                        so a long saturation cannot wind it far negative)
        OUT = LIMIT(Lo,  P + I,  Hi)
 
    Usage:
@@ -43,6 +45,7 @@ rP := rKp * rError;
 IF rTi > 0.0 THEN
     rI := LIMIT(rLo - rP, rI + rKp * rError * rDt / rTi, rHi - rP);
 END_IF;
+rI := LIMIT(rLo, rI, rHi);
 
 rOut := LIMIT(rLo, rP + rI, rHi);
 

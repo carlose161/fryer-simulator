@@ -91,6 +91,8 @@ TEXT: dict[str, dict[str, str]] = {
   --- Simulation / HIL mode only ---
   fault [name on|off]           inject faults (no arguments: list)
   sim [param value]             process parameters (no arguments: list)
+  demo [x]                      demo heat-up speed x1..x20 (oil only, PLC timers real time)
+  preheat [L|R] [degC]          oil jumps to a temperature (default: cook setpoint)
   speed <factor>                simulation speed (Simulation only), e.g. speed 10
   clear                         clear the console""",
         """Commandes disponibles (insensibles à la casse) :
@@ -116,6 +118,8 @@ TEXT: dict[str, dict[str, str]] = {
   --- Mode Simulation / HIL uniquement ---
   fault [nom on|off]            injecte des défauts (sans argument : liste)
   sim [param valeur]            paramètres du procédé (sans argument : liste)
+  demo [x]                      vitesse de chauffe démo x1..x20 (huile seulement)
+  preheat [L|R] [degC]          met l'huile à une température (défaut : consigne)
   speed <facteur>               vitesse de simulation (Simulation), ex. speed 10
   clear                         efface la console""",
         """Comandos disponibles (no distingue mayúsculas):
@@ -141,6 +145,8 @@ TEXT: dict[str, dict[str, str]] = {
   --- solo modo Simulación / HIL ---
   fault [nombre on|off]         inyecta fallas (sin argumentos: lista)
   sim [param valor]             parámetros del proceso (sin argumentos: lista)
+  demo [x]                      velocidad de calentamiento demo x1..x20 (solo aceite)
+  preheat [L|R] [degC]          pone el aceite a una temperatura (por defecto: consigna)
   speed <factor>                velocidad de simulación (solo Simulación), ej: speed 10
   clear                         limpia la consola"""),
     "cmd.unknown": _t("Unknown command: {cmd}. Type 'help'.", "Commande inconnue : {cmd}. Tapez 'help'.",
@@ -178,6 +184,10 @@ TEXT: dict[str, dict[str, str]] = {
     "cmd.fault_on": _t("Fault '{name}' ACTIVATED", "Défaut '{name}' ACTIVÉ", "Falla '{name}' ACTIVADA"),
     "cmd.fault_off": _t("Fault '{name}' cleared", "Défaut '{name}' désactivé", "Falla '{name}' desactivada"),
     "cmd.usage_sim": _t("Usage: sim <parameter> <value>", "Usage : sim <paramètre> <valeur>", "Uso: sim <parámetro> <valor>"),
+    "cmd.demo": _t("Demo speed x{v}: heating and cooling of the oil run x{v} faster (PLC timers in real time)",
+                   "Vitesse démo x{v} : chauffe et refroidissement de l'huile x{v} plus rapides (temporisations automate en temps réel)",
+                   "Velocidad demo x{v}: calentamiento y enfriamiento del aceite x{v} más rápidos (temporizadores del PLC en tiempo real)"),
+    "cmd.preheat": _t("Vat {side}: oil set to {t} degC", "Cuve {side} : huile mise à {t} degC", "Tina {side}: aceite puesto a {t} degC"),
     "cmd.speed": _t("Simulation speed x{v}", "Vitesse de simulation x{v}", "Velocidad de simulación x{v}"),
     "cmd.unknown_fault": _t("Unknown fault '{name}'. Available: {opts}", "Défaut inconnu '{name}'. Disponibles : {opts}",
                             "Falla desconocida '{name}'. Disponibles: {opts}"),
@@ -223,6 +233,9 @@ TEXT: dict[str, dict[str, str]] = {
     "param.operator": _t("Simulated operator opens/closes the drain valves when the screen asks (1 = yes, 0 = no)",
                          "Opérateur simulé : ouvre/ferme les vannes de vidange quand l'écran le demande (1 = oui, 0 = non)",
                          "Operador simulado: abre/cierra las válvulas de drenaje cuando la pantalla lo pide (1 = sí, 0 = no)"),
+    "param.demo_x": _t("Demo speed of the oil heating and cooling, x1 to x20 (PLC timers stay in real time)",
+                       "Vitesse démo de la chauffe et du refroidissement de l'huile, x1 à x20 (temporisations automate en temps réel)",
+                       "Velocidad demo del calentamiento y enfriamiento del aceite, x1 a x20 (temporizadores del PLC en tiempo real)"),
     "param.hl_reset": _t("Push the hi-limit reset buttons (1); works once the oil is below 200 degC",
                          "Appuie sur les boutons de réarmement des thermostats de sécurité (1) ; huile sous 200 degC",
                          "Pulsa los botones de reset de los hi-limit (1); funciona con el aceite bajo 200 degC"),
@@ -244,6 +257,18 @@ TEXT: dict[str, dict[str, str]] = {
     "gui.start": _t("Fryer ON", "Friteuse MARCHE", "Freidora ON"),
     "gui.stop": _t("Fryer OFF", "Friteuse ARRÊT", "Freidora OFF"),
     "gui.reset": _t("Reset alarms", "Réarmer alarmes", "Reset alarmas"),
+    "gui.demo": _t(" DEMO ", " DÉMO ", " DEMO "),
+    "gui.demo_speed": _t(" Heat-up speed: ", " Vitesse de chauffe : ", " Velocidad de calentamiento: "),
+    "gui.demo_speed_tip": _t("Speeds up only the oil heating, cooling and recovery of the simulated process (Simulation and HIL).\nThe PLC timers (cook time, filtering) stay in real time.",
+                             "Accélère seulement la chauffe, le refroidissement et la récupération de l'huile du procédé simulé (Simulation et HIL).\nLes temporisations de l'automate (cuisson, filtration) restent en temps réel.",
+                             "Acelera solo el calentamiento, enfriamiento y recuperación del aceite del proceso simulado (Simulación y HIL).\nLos temporizadores del PLC (cocción, filtrado) siguen en tiempo real."),
+    "gui.preheat_t": _t(" Oil: ", " Huile : ", " Aceite: "),
+    "gui.preheat_l": _t("Set oil L", "Huile G", "Aceite izq."),
+    "gui.preheat_r": _t("Set oil R", "Huile D", "Aceite der."),
+    "gui.preheat_both": _t("Set both", "Les deux", "Ambas"),
+    "gui.preheat_tip": _t("Puts the simulated oil of the vat directly at this temperature (Simulation and HIL)",
+                          "Met directement l'huile simulée de la cuve à cette température (Simulation et HIL)",
+                          "Pone directamente el aceite simulado de la tina a esta temperatura (Simulación y HIL)"),
     "gui.speed": _t(" Sim speed: ", " Vitesse sim : ", " Velocidad sim: "),
     "gui.language": _t(" Language: ", " Langue : ", " Idioma: "),
     "gui.cols": _t("Chart|Tag|Description|Value|Access|Modbus|Group", "Graph.|Tag|Description|Valeur|Accès|Modbus|Groupe",

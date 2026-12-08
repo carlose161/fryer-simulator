@@ -71,7 +71,9 @@ class PI:
         if reset:
             self.i = reset_val
         p = self.kp * error
-        self.i = clamp(self.i + self.kp * error * dt / self.ti, self.lo - p, self.hi - p)
+        # anti-windup: P + I stays inside [lo, hi] and the integral alone too, so a long saturation
+        # (cold start) never drives the integral far negative and the approach stays fast and clean
+        self.i = clamp(clamp(self.i + self.kp * error * dt / self.ti, self.lo - p, self.hi - p), self.lo, self.hi)
         return clamp(p + self.i, self.lo, self.hi)
 
 
@@ -255,12 +257,13 @@ class VatControl:
 class FryerModel(MachineModel):
     FAULTS = ("lift_l", "lift_r", "heater_l", "heater_r", "contactor_l", "contactor_r", "probe_l", "probe_r",
               "leak_l", "leak_r", "pump_clog", "hood_filter", "filters_out", "fire")
-    PARAMS = ("ambient", "load_kg", "product_t", "operator", "drain_l", "drain_r", "hl_reset")
+    PARAMS = ("ambient", "load_kg", "product_t", "operator", "drain_l", "drain_r", "hl_reset", "demo_x")
+    DEMO_MAX = 20.0
 
     def __init__(self, template):
         super().__init__(template)
         self.params = {"ambient": 25.0, "load_kg": 1.5, "product_t": -18.0, "operator": 1.0,
-                       "drain_l": 0.0, "drain_r": 0.0, "hl_reset": 0.0}
+                       "drain_l": 0.0, "drain_r": 0.0, "hl_reset": 0.0, "demo_x": 1.0}
         self.t = 0.0
         self.vat = {"L": VatProcess(), "R": VatProcess()}
         self.pan = 0.0          # oil in the filter pan, % of one vat
@@ -279,11 +282,34 @@ class FryerModel(MachineModel):
         v.update(OIL_T_L=25.0, OIL_T_R=25.0, OIL_LVL_L=100.0, OIL_LVL_R=100.0, HOOD_FILTERS_IN=1)
         return v
 
+    # ------------------------------------------------------------------ demo helpers
+    def set_param(self, name, value):
+        if name == "demo_x":
+            value = clamp(float(value), 1.0, self.DEMO_MAX)
+        super().set_param(name, value)
+
+    def set_oil_temp(self, side: str, temp: float):
+        """Demo: the oil of one vat jumps to a temperature (heater and probe follow)."""
+        vp = self.vat[side.upper()]
+        vp.t = vp.t_meas = clamp(float(temp), 0.0, 230.0)
+
     # ------------------------------------------------------------------ process
     def process_step(self, dt, v):
+        """Process physics. The demo factor (param demo_x) speeds up only the thermal behaviour
+        (heating, losses, product load, element and probe lag); the PLC timers stay in real time.
+        Sub-steps keep each thermal step under 0.5 s of process time so the loop stays stable."""
+        k = self.params.get("demo_x", 1.0) or 1.0
+        n = max(1, math.ceil(dt * k / 0.5))
+        out: dict[str, float] = {}
+        for _ in range(n):
+            out = self._process_step(dt / n, v, k)
+        return out
+
+    def _process_step(self, dt, v, k):
         p = self.params
         amb = p["ambient"]
         self.t += dt
+        tdt = dt * k                           # thermal time step
         g = lambda tag: v.get(tag) or 0  # noqa: E731
         out: dict[str, float] = {}
 
@@ -311,7 +337,7 @@ class FryerModel(MachineModel):
             current = 4.2 + 3.6 * self.pump_clog + 0.05 * math.sin(self.t * 3)
             flow = min(self.pan, PUMP_RATE * (1 - 0.5 * self.pump_clog) * dt)
         self.pan -= flow
-        self.pan_t = lag(self.pan_t, amb, 900, dt)
+        self.pan_t = lag(self.pan_t, amb, 900, tdt)
 
         for side, vp in self.vat.items():
             s = side.lower()
@@ -341,7 +367,7 @@ class FryerModel(MachineModel):
                 vp.food = 0.0
             vp.in_oil = in_oil
             q_food = vp.food / 40.0
-            vp.food = max(0.0, vp.food - q_food * dt)
+            vp.food = max(0.0, vp.food - q_food * tdt)
 
             # heating elements
             cmd = clamp(g(f"HEAT_OUT_{side}"), 0, 100) / 100.0
@@ -349,10 +375,10 @@ class FryerModel(MachineModel):
                 cmd = 1.0
             if self.faults[f"heater_{s}"] or vp.hl:
                 cmd = 0.0
-            vp.heat = lag(vp.heat, cmd, 5, dt)
+            vp.heat = lag(vp.heat, cmd, 5, tdt)
             cap = OIL_KG * vp.lvl / 100 * OIL_CP + STEEL_C
             q_loss = LOSS_UA * (vp.t - amb) * (0.3 + 0.7 * vp.lvl / 100)
-            vp.t += (HEATER_KW * vp.heat - q_loss - q_food) / cap * dt
+            vp.t += (HEATER_KW * vp.heat - q_loss - q_food) / cap * tdt
 
             # hi-limit thermostat: oil too hot or elements out of the oil
             vp.t_dry = vp.t_dry + dt if (vp.lvl < 50 and vp.heat > 0.2) else max(0.0, vp.t_dry - dt)
@@ -362,7 +388,7 @@ class FryerModel(MachineModel):
             if vp.hl and (g("CMD_ALARM_RESET") or p["hl_reset"] >= 0.5) and vp.t < 200:
                 vp.hl, vp.t_dry = False, 0.0
 
-            vp.t_meas = lag(vp.t_meas, vp.t, 2, dt)
+            vp.t_meas = lag(vp.t_meas, vp.t, 2, tdt)
             out[f"OIL_T_{side}"] = 600.0 if self.faults[f"probe_{s}"] else vp.t_meas
             out[f"OIL_LVL_{side}"] = vp.lvl
             out[f"BSKT_POS_{side}"] = vp.pos

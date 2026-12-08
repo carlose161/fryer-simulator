@@ -198,3 +198,11 @@ the value for that Status Variable. Check in the Status Variables table of Machi
 4. Test one write from the console: `raw write hr 8984 1`, then `raw read hr 8984 1`.
 5. A one-register address shift also gives exception 04: the write lands on the next row, which is
    ReadOnly. See `plc_address_shift` above.
+
+### Demo speed and the PI controller
+
+The simulator's demo speed (x1..x20) makes the oil heat x20 faster while the PLC runs in real time.
+`FB_PI` keeps the integral inside the output range (`I = LIMIT(Lo, I, Hi)` after the usual anti-windup
+limit), so a long saturation during the cold start cannot wind the integral far negative: the oil
+reaches the setpoint without a slow crawl at high demo speeds, and the behaviour at x1 is the same.
+Download the updated `FB_PI` to the M172 to use the demo speed in HIL.
