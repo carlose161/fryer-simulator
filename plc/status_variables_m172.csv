@@ -32,7 +32,7 @@
 "8990","COOK_REMAIN_R","Unsigned 16-bit","UINT","","True","0","0","65535","1","0","","","Always visible","Right cook time remaining (s)","written by PLC",
 "8991","BATCH_CNT_L","Unsigned 16-bit","UINT","","True","0","0","65535","1","0","","","Always visible","Left batches since last filtering","written by PLC",
 "8992","BATCH_CNT_R","Unsigned 16-bit","UINT","","True","0","0","65535","1","0","","","Always visible","Right batches since last filtering","written by PLC",
-"8993","UNIT_STATE","Unsigned 16-bit","UINT","","True","0","0","65535","1","0","","","Always visible","Fryer state","written by PLC - 0=Off 1=On 2=Fault",
+"8993","UNIT_STATE","Unsigned 16-bit","UINT","","True","0","0","65535","1","0","","","Always visible","Fryer state","written by PLC - 0=Off 1=Heating 2=Ready 3=Cooking 4=Filtering 5=Idle 9=Fault",
 "8994","ALARM_WORD","Unsigned 16-bit","WORD","","True","0","0","65535","1","0","","","Always visible","Alarm word (bits)","written by PLC",
 "8995","PLC_HEARTBEAT","Unsigned 16-bit","UINT","","True","0","0","65535","1","0","","","Always visible","PLC heartbeat","written by PLC",
 "8996","CMD_ENABLE","Boolean","BOOL","","False","0","0","1","1","0","","","Always visible","Fryer ON command","written by simulator (HMI)",

@@ -51,7 +51,7 @@ VAR_GLOBAL
     bPumpReqL, bPumpReqR       : BOOL;
     bBuzzL, bBuzzR             : BOOL;
     bPumpRun, bHoodFan, bBuzzer : BOOL;
-    iUnitState                 : INT;   (* 0 Off 1 On 2 Fault *)
+    iUnitState                 : INT;   (* 0 Off 1 Heating 2 Ready 3 Cooking 4 Filtering 5 Idle 9 Fault *)
     bEnable, bHeatOk, bTrip    : BOOL;
     wAlarmWord                 : WORD;
     uPlcHb, uLastHmiHb         : UINT;

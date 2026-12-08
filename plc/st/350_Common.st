@@ -12,12 +12,22 @@ PROGRAM P350_Common
 bPumpRun := (bPumpReqL OR bPumpReqR) AND NOT bAlPumpOvl;
 bBuzzer  := bBuzzL OR bBuzzR OR bTrip;
 
+(* Fryer state = the most "active" state of the two vats, for the HMI / dashboard:
+   0 Off  1 Heating  2 Ready  3 Cooking  4 Filtering  5 Idle  9 Fault *)
 IF bTrip OR iStateL = 9 OR iStateR = 9 THEN
-    iUnitState := 2;                                    (* Fault *)
-ELSIF bEnableCmd THEN
-    iUnitState := 1;                                    (* On *)
-ELSE
+    iUnitState := 9;                                    (* Fault *)
+ELSIF NOT bEnableCmd THEN
     iUnitState := 0;                                    (* Off *)
+ELSIF iStateL = 3 OR iStateL = 4 OR iStateR = 3 OR iStateR = 4 THEN
+    iUnitState := 3;                                    (* Cooking (or basket just done) *)
+ELSIF iStateL >= 6 OR iStateR >= 6 THEN
+    iUnitState := 4;                                    (* Filtering: draining, filtering, refilling *)
+ELSIF iStateL <= 1 OR iStateR <= 1 THEN
+    iUnitState := 1;                                    (* Heating (also while the hood starts) *)
+ELSIF iStateL = 2 OR iStateR = 2 THEN
+    iUnitState := 2;                                    (* Ready *)
+ELSE
+    iUnitState := 5;                                    (* Idle: both vats in idle *)
 END_IF;
 
 wAlarmWord := 16#0000;

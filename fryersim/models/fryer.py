@@ -78,6 +78,27 @@ class PI:
 
 
 # ============================================================================= process
+# fryer state (UNIT_STATE) = P350_Common
+U_OFF, U_HEATING, U_READY, U_COOKING, U_FILTERING, U_IDLE, U_FAULT = 0, 1, 2, 3, 4, 5, 9
+
+
+def unit_state(fault, enable, sl, sr):
+    """The most "active" state of the two vats, same order as P350_Common."""
+    if fault:
+        return U_FAULT
+    if not enable:
+        return U_OFF
+    if {sl, sr} & {COOKING, DONE}:
+        return U_COOKING
+    if {sl, sr} & set(FILTER_STATES):
+        return U_FILTERING
+    if min(sl, sr) <= HEATING:
+        return U_HEATING
+    if READY in (sl, sr):
+        return U_READY
+    return U_IDLE
+
+
 class VatProcess:
     def __init__(self):
         self.t = 25.0          # true oil temperature
@@ -482,7 +503,7 @@ class FryerModel(MachineModel):
         out["HOOD_FAN"] = 1 if hood_fan else 0
         out["BUZZER"] = 1 if res["L"]["buzzer"] or res["R"]["buzzer"] or trip else 0
         vat_fault = res["L"]["state"] == FAULT or res["R"]["state"] == FAULT
-        out["UNIT_STATE"] = 2 if (trip or vat_fault) else (1 if enable_cmd else 0)
+        out["UNIT_STATE"] = unit_state(trip or vat_fault, enable_cmd, res["L"]["state"], res["R"]["state"])
         out.update(AL_PUMP_OVL=self.al_pump, AL_HOOD_FILTER=self.al_hood_filter, AL_HOOD_AIRFLOW=self.al_hood_air,
                    AL_INTERLOCK=interlock, AL_FIRE=self.al_fire)
         word = 0

@@ -101,7 +101,7 @@ is filtered. Only one vat can use the filter pump at a time.
 | 8990 | `COOK_REMAIN_R` | Right cook time remaining | UINT16 |  | s | R | plc | 0 .. 1800 |  |  |
 | 8991 | `BATCH_CNT_L` | Left batches since last filtering | UINT16 |  |  | R | plc |  |  |  |
 | 8992 | `BATCH_CNT_R` | Right batches since last filtering | UINT16 |  |  | R | plc |  |  |  |
-| 8993 | `UNIT_STATE` | Fryer state | UINT16 |  |  | R | plc |  |  | 0=Off, 1=On, 2=Fault |
+| 8993 | `UNIT_STATE` | Fryer state | UINT16 |  |  | R | plc |  |  | 0=Off, 1=Heating, 2=Ready, 3=Cooking, 4=Filtering, 5=Idle, 9=Fault |
 | 8994 | `ALARM_WORD` | Alarm word (bits) | UINT16 |  |  | R | plc |  |  |  |
 | 8995 | `PLC_HEARTBEAT` | PLC heartbeat | UINT16 |  |  | R | plc |  |  |  |
 | 8996 | `CMD_ENABLE` | Fryer ON command | BOOL |  |  | RW | hmi |  |  |  |

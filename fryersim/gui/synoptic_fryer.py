@@ -202,7 +202,8 @@ class FryerSynoptic(QWidget):
         # --------- title, unit state, global buttons
         state = self.tpl.by_tag.get("UNIT_STATE")
         st = int(g("UNIT_STATE"))
-        st_col = {0: C_OFF, 1: C_OK, 2: C_ALARM}.get(st, C_OFF)
+        st_col = {0: C_OFF, 1: C_HEAT, 2: C_OK, 3: C_SP, 4: QColor("#5aa9e6"), 5: QColor("#9b8cff"),
+                  9: C_ALARM}.get(st, C_OFF)
         self._text(p, 20, 24, self.tpl.name.upper(), C_TEXT, 14, True, w=560)
         p.setBrush(st_col)
         p.setPen(Qt.NoPen)

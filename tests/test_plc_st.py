@@ -179,6 +179,7 @@ def test_plc_program_closed_loop():
     r.run(780)
     r.show("heated 13 min")
     assert r["VAT_STATE_L"] == 2 and r["VAT_STATE_R"] == 2 and abs(r["OIL_T_L"] - 177) < 2.5
+    assert r["UNIT_STATE"] == 2                          # fryer state: Ready
     assert abs(r["PLC_HEARTBEAT"] - r.t) < 3
 
     # ---- cook cycle on the left vat: basket down, countdown, temperature drop and recovery
@@ -187,6 +188,7 @@ def test_plc_program_closed_loop():
     r.run(30)
     r.show("cooking 30 s")
     assert r["VAT_STATE_L"] == 3 and r["LIFT_DOWN_L"] and r["BSKT_POS_L"] > 99
+    assert r["UNIT_STATE"] == 3                          # fryer state: Cooking
     assert 150 < r["COOK_REMAIN_L"] < 175 and r["OIL_T_L"] < 172 and r["HEAT_OUT_L"] > 50
     r.run(160)
     r.show("cook finished")
@@ -198,7 +200,7 @@ def test_plc_program_closed_loop():
     r.run(0.5, CMD_FILTER_R=1)
     r.run(5)
     r.show("filter R: draining")
-    assert r["VAT_STATE_R"] == 6 and r["HEAT_OUT_R"] == 0 and r["DRAIN_OPEN_R"]
+    assert r["VAT_STATE_R"] == 6 and r["HEAT_OUT_R"] == 0 and r["DRAIN_OPEN_R"] and r["UNIT_STATE"] == 4
     r.run(0.5, CMD_FILTER_L=1)                         # pump busy: the left vat stays ready
     assert r["VAT_STATE_L"] == 2
     r.run(60)
@@ -218,7 +220,7 @@ def test_plc_program_closed_loop():
     r.model.set_fault("contactor_l", True)
     r.run(600)
     r.show("contactor L welded")
-    assert r["HL_TRIP_L"] and r["AL_HI_LIMIT_L"] and r["VAT_STATE_L"] == 9 and r["UNIT_STATE"] == 2
+    assert r["HL_TRIP_L"] and r["AL_HI_LIMIT_L"] and r["VAT_STATE_L"] == 9 and r["UNIT_STATE"] == 9
     assert int(r["ALARM_WORD"]) & 0x0001
     r.model.set_fault("contactor_l", False)
     r.run(900)                                          # cool down below 200 degC
@@ -230,7 +232,7 @@ def test_plc_program_closed_loop():
     r.run(0.5, CMD_ALARM_RESET=1)                       # ...then reset the alarms on the HMI
     r.run(5)
     r.show("hi-limit reset")
-    assert not r["AL_HI_LIMIT_L"] and r["VAT_STATE_L"] in (1, 2) and r["UNIT_STATE"] == 1
+    assert not r["AL_HI_LIMIT_L"] and r["VAT_STATE_L"] in (1, 2) and r["UNIT_STATE"] in (1, 2)
 
     # ---- jammed lift on the right (E-01BR)
     r.model.set_fault("lift_r", True)
@@ -250,7 +252,7 @@ def test_plc_program_closed_loop():
     assert r["AL_HOOD_FILTER"]
     r.run(120)
     r.show("hood airflow low")
-    assert r["AL_HOOD_AIRFLOW"] and r["VAT_STATE_L"] == 0 and r["HEAT_OUT_L"] == 0 and r["UNIT_STATE"] == 2
+    assert r["AL_HOOD_AIRFLOW"] and r["VAT_STATE_L"] == 0 and r["HEAT_OUT_L"] == 0 and r["UNIT_STATE"] == 9
     r.model.set_fault("hood_filter", False)
     r.run(20)
     r.run(0.5, CMD_ALARM_RESET=1)

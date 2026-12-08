@@ -52,10 +52,10 @@ def test_engine_and_commands():
         time.sleep(2)
         assert "175.0" in cp.execute("read SP_COOK_T_R")
         assert "150 s (2:30)" in cp.execute("read SP_COOK_TIME_L")
-        assert e.values["UNIT_STATE"] == 1
+        assert e.values["UNIT_STATE"] in (1, 2)
         assert "ACTIVATED" in cp.execute("fault filters_out on")
         time.sleep(1.5)
-        assert e.values["AL_INTERLOCK"] == 1 and e.values["UNIT_STATE"] == 2
+        assert e.values["AL_INTERLOCK"] == 1 and e.values["UNIT_STATE"] == 9
         cp.execute("fault filters_out off")
         time.sleep(1.5)
         assert e.values["AL_INTERLOCK"] == 0
