@@ -65,7 +65,7 @@ and Machine Expert HVAC assigns them addresses starting at **8960**. A `BOOL` ta
 | 9005 – 9011 | Digital outputs (LIFT_DOWN_L ... BUZZER) | PLC |
 | 9012 – 9026 | Alarms (AL_HI_LIMIT_L ... AL_FIRE) | PLC |
 
-Full table: [`../docs/SIGNAL_STANDARD.md`](../docs/SIGNAL_STANDARD.md).
+Full table: [`docs/SIGNAL_STANDARD.md`](../docs/SIGNAL_STANDARD.md).
 
 ## Steps in EcoStruxure Machine Expert – HVAC
 

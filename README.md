@@ -5,9 +5,9 @@ the **Resfab MB-502ATV** (two 14.4 kW vats, 55 lb of oil each, auto-lift baskets
 with an 8 gal/min pump and a ventless hood with HEPA filter and Ansul fire suppression) — and talks
 **Modbus/TCP** to a **Schneider M172** PLC.
 
-It is a separate project from the HVAC simulator in the repository root: same architecture, same
-dashboard layout and same console, with its own package (`fryersim`), template, PLC program and tests.
-This folder runs on its own and can be copied anywhere.
+It is the sibling of the [HVAC simulator](https://github.com/carlose161/hvac-simulator): same architecture,
+same dashboard layout and same console, with its own package (`fryersim`), template, PLC program and tests.
+It started in the `fryer_simulator/` folder of that repository and now lives in its own repository.
 
 **Languages:** English (default), Français, Español — switch live from the **Language** menu or the
 toolbar selector, without dropping the PLC connection.
@@ -79,7 +79,7 @@ Requires Python 3.10 or newer.
 
 Manual:
 ```bash
-cd fryer_simulator
+cd fryer-simulator
 python -m venv .venv
 .venv\Scripts\activate        # Windows   (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
@@ -90,7 +90,7 @@ Options: `python main.py --mode hil --ip 192.168.1.50 --connect --lang es`
 
 **If the window closes or the start fails on Windows:** `run_windows.bat` now stops with the
 error on screen and writes everything to `run_log.txt` next to it. You can also open a Command
-Prompt in the `fryer_simulator` folder and type `run_windows.bat` so the window stays open.
+Prompt in the project folder and type `run_windows.bat` so the window stays open.
 If the dependencies fail to install, check the internet connection and use Python 3.10–3.12
 (64-bit); the next run retries the installation by itself.
 
