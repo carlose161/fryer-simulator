@@ -114,6 +114,42 @@ internet: `pip download --platform win_amd64 --python-version 3.14 --implementat
 5. Try a fault: `fault contactor_l on` → the oil overheats and the hi-limit trips (E-04);
    `fault contactor_l off`, wait until the oil is below 200 °C, `sim hl_reset 1` and `reset`.
 
+## Target architecture
+
+The simulator is the development stand-in for the real fryer. The PLC, the operator touchscreen and
+the cloud gateway are the ones that would go into the production fryer: the M172 runs the same
+program whether its field side is this simulator or a real MB-502ATV.
+
+```
+ Real fryer MB-502ATV                      Cloud → Resfab and customers
+ (probes, heaters, motors)                 (dashboard, alarm e-mails)
+        │ I/O wiring                                 ▲
+        ▼                                            │ encrypted MQTT (TLS) / HTTPS
+ ┌──────────────┐  Local Ethernet · Modbus TCP  ┌──────────────┐
+ │ M172 PLC     │◄─────────────┬───────────────►│ TM172SIG     │
+ │ TM172PDG42R  │              │                │ IIoT gateway │
+ └──────────────┘              ▼                └──────────────┘
+        ▲               ┌──────────────┐
+        │ Modbus TCP    │ ST6400 HMI   │
+        │ (development) │ operator     │
+ ┌──────────────┐       └──────────────┘
+ │ Simulator PC │  takes the place of the fryer during development
+ └──────────────┘
+```
+
+| Device | Role | Status |
+|---|---|---|
+| **M172 Performance TM172PDG42R** | Controls the fryer. 42 I/O: 12 digital inputs (buttons, basket limit switches, oil level), 12 analog inputs (PT1000/NTC probes, 4-20 mA, 0-10 V), 12 relay outputs (heater contactors, lift motors, pump, valves), 6 analog outputs. Ethernet (Modbus TCP, BACnet IP, web server), 2 × RS485, CAN, USB, 24 V supply. Expansion modules if a fryer needs more points. | Program in `plc/` (not yet compiled in Machine Expert) |
+| **ST6400 touchscreen** | Operator HMI, on the same Ethernet network as the M172. | Planned |
+| **TM172SIG gateway** | Secure IIoT gateway of the M172 family: 2 × Ethernet, RS485, USB, memory card, HTTPS web pages, MQTT over TLS to the cloud, SMTPS alarm e-mails, FTPS, SNMP v3, NTP, Modbus TCP. Programmed with EcoStruxure Machine Expert – HVAC. | Planned; cloud platform to be chosen with Resfab |
+| **Simulator PC** (this program) | Plays the fryer: answers the M172 with the same measurements and takes the same commands as the real one (HIL mode). | Working |
+
+Data the cloud dashboard could follow per fryer: oil temperature per vat, baskets cooked per day
+and per restaurant, filtrations and oil wear, alarms and faults (for maintenance before a failure).
+
+Roadmap: 1. live demo (simulator + M172 + ST6400) → 2. pilot model (choose sensors and I/O of one
+fryer) → 3. prototype on a real fryer → 4. cloud (TM172SIG + dashboard).
+
 ## Connecting to the M172
 
 1. On the M172 load the program of the `plc/` folder and create its 67 **Status Variables**
